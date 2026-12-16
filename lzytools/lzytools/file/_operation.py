@@ -52,6 +52,28 @@ def _delete(path: str, send_to_trash: bool = False) -> bool:
         return False
 
 
+def _clear(path: str, send_to_trash: bool = False) -> bool:
+    """清空指定的文件夹
+    :param path: 需要删除的路径
+    :param send_to_trash: 是否删除至回收站
+    :return: 是否成功删除"""
+    if not os.path.lexists(path) or os.path.isfile(path):
+        return False
+    try:
+        for name in os.listdir(path):
+            fullpath = os.path.normpath(os.path.join(path, name))
+            if send_to_trash:
+                send2trash.send2trash(fullpath)
+            elif os.path.islink(fullpath) or os.path.isfile(fullpath):
+                os.remove(fullpath)
+            else:
+                shutil.rmtree(fullpath)
+        return True
+    except Exception as e:  # 例如 PermissionError：文件被占用
+        print(f'清空失败：{path}，{e}')
+        return False
+
+
 def _find_empty_folder(dirpath: str) -> list[str]:
     """搜索指定文件夹中的空文件夹（及其自身）
     :param dirpath: 文件夹路径
@@ -157,6 +179,14 @@ def delete(path: str, send_to_trash: bool = False) -> bool:
     :param send_to_trash: 是否删除至回收站
     :return: 是否成功删除"""
     return _delete(path, send_to_trash)
+
+
+def clear(path: str, send_to_trash: bool = False) -> bool:
+    """清空指定的文件夹
+    :param path: 需要删除的路径
+    :param send_to_trash: 是否删除至回收站
+    :return: 是否成功删除"""
+    return _clear(path, send_to_trash)
 
 
 def find_empty_folder(dirpath: str) -> list[str]:
