@@ -79,7 +79,7 @@ def _get_filetitle(filename: str) -> str:
     matched = _match_volume(filename)
     if matched is not None:
         return matched[0].group(1)
-    return os.path.basename(filename)
+    return os.path.splitext(os.path.basename(filename))[0]
 
 
 """----------调用函数----------"""
