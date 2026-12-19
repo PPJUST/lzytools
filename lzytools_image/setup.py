@@ -4,7 +4,7 @@ import setuptools
 
 _ = setuptools.setup(
     name="lzytools_image",  # 项目名称
-    version="0.1.0",  # 版本号
+    version="0.1.1",  # 版本号
     author="PPJUST",  # 作者
     description="Python 自用包 - 图片相关方法",  # 描述
     long_description="Python 自用包，提供图片读取、保存、转换、信息查询、相似度计算与感知哈希等方法。",  # 长描述
