@@ -74,12 +74,13 @@ def _guess_first_volume_archive_filename(filename: str) -> str | None:
 
 def _get_filetitle(filename: str) -> str:
     """剔除文件名中的压缩文件扩展名
-    :param filename: 文件名（包含文件扩展名）
+    :param filename: 文件名或路径（包含文件扩展名）
     :return: 压缩文件扩展名的文件标题"""
+    filename = os.path.basename(filename)
     matched = _match_volume(filename)
     if matched is not None:
         return matched[0].group(1)
-    return os.path.splitext(os.path.basename(filename))[0]
+    return os.path.splitext(filename)[0]
 
 
 """----------调用函数----------"""
@@ -100,6 +101,6 @@ def guess_first_volume_archive_filename(filename: str) -> str | None:
 
 def get_filetitle(filename: str) -> str:
     """剔除文件名中的压缩文件扩展名
-    :param filename: 文件名（包含文件扩展名）
+    :param filename: 文件名或路径（包含文件扩展名）
     :return: 压缩文件扩展名的文件标题"""
     return _get_filetitle(filename)
