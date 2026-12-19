@@ -57,7 +57,7 @@ def _clear(path: str, send_to_trash: bool = False) -> bool:
     :param path: 需要删除的路径
     :param send_to_trash: 是否删除至回收站
     :return: 是否成功删除"""
-    if not os.path.lexists(path) or os.path.isfile(path):
+    if not os.path.lexists(path) or os.path.islink(path) or os.path.isfile(path):
         return False
     try:
         for name in os.listdir(path):
@@ -104,7 +104,8 @@ def _delete_empty_folder(dirpath: str, send_to_trash: bool = True) -> list[str]:
     :return: 删除的文件夹路径"""
     remove_func = send2trash.send2trash if send_to_trash else os.rmdir
     deleted_paths: list[str] = []
-    for empty_folder in _find_empty_folder(dirpath):
+    # 自然排序为父目录在前、子目录在后，逆序删除才能保证先删最深层子目录
+    for empty_folder in reversed(_find_empty_folder(dirpath)):
         if not os.path.exists(empty_folder):
             continue
         try:
@@ -151,7 +152,11 @@ def _release_nesting_folder(check_path: str, target_dirpath: str) -> str:
     need_move_path = (check_path if os.path.isfile(check_path)
                       else get_first_multi_file_dirpath(check_path))
 
-    if _normalize_path_key(need_move_path) == _normalize_path_key(target_dirpath):
+    target_key = _normalize_path_key(target_dirpath)
+    need_move_parent_key = _normalize_path_key(
+        os.path.dirname(os.path.normpath(need_move_path)))
+    # 已位于目标文件夹内（目标文件夹自身或直接下级）时无需移动，避免被当成重名文件改名
+    if _normalize_path_key(need_move_path) == target_key or need_move_parent_key == target_key:
         return os.path.normpath(need_move_path)
 
     _, filetitle, file_extension = split_path(need_move_path)

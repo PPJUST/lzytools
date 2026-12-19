@@ -46,18 +46,27 @@ def _hash_chunks(chunks: _Iterable[bytes], hasher: _Hasher) -> str:
     return hasher.hexdigest()
 
 
+def _validate_chunk_size(chunk_size: int) -> None:
+    """校验分块大小，必须为正整数。"""
+    if chunk_size <= 0:
+        raise ValueError(f'chunk_size must be greater than 0, got {chunk_size}')
+
+
 def _hash_bytes(data: bytes, chunk_size: int, hasher_factory: _HasherFactory) -> str:
     """按块计算字节流的哈希值。"""
+    _validate_chunk_size(chunk_size)
     return _hash_chunks(_iter_bytes_chunks(data, chunk_size), hasher_factory())
 
 
 def _hash_file(file_path: str, chunk_size: int, hasher_factory: _HasherFactory) -> str:
     """按块计算单个文件的哈希值。"""
+    _validate_chunk_size(chunk_size)
     return _hash_chunks(_iter_file_chunks(file_path, chunk_size), hasher_factory())
 
 
 def _hash_files(file_paths: list[str], block_size: int, hasher_factory: _HasherFactory) -> str:
     """按块计算多个文件拼接内容的哈希值。"""
+    _validate_chunk_size(block_size)
     return _hash_chunks(_iter_files_chunks(file_paths, block_size), hasher_factory())
 
 

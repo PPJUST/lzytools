@@ -14,8 +14,8 @@ _RESERVED_NAMES = frozenset(
 )
 # 文件名单个组件的最大长度（UTF-16 码元数）
 _MAX_FILENAME_LENGTH = 255
-# 需要剔除的前导字符：'.' 与各类空白
-_LEADING_TRIM_CHARS = '.' + string.whitespace
+# 需要剔除的首尾字符：'.' 与各类空白
+_TRIM_CHARS = '.' + string.whitespace
 # 常见的数字后缀：(1)、（1）
 _DIGITAL_SUFFIX_PATTERNS = (
     re.compile(r'\s*\(\d+\)\s*$'),
@@ -69,18 +69,24 @@ def _is_legal_filename(filename: str) -> bool:
     return True
 
 
+def _is_illegal_character(char: str) -> bool:
+    """判断字符是否为 Windows 文件名非法字符（含控制字符 0-31）"""
+    return char in _ILLEGAL_CHARACTERS or ord(char) < 32
+
+
 def _replace_illegal_character_in_filename(filename: str, replace_str: str = '') -> str:
-    """替换文件名中的非法字符，并剔除开头无效的 '.' 与空白
+    """替换文件名中的非法字符，并剔除首尾无效的 '.' 与空白
     :param filename: 文件名
     :param replace_str: 用于替换的新字符（不能包含非法字符）
     :return: 替换后的文件名
     :raises ValueError: 替换字符非法，或替换结果为空"""
-    if any(char in _ILLEGAL_CHARACTERS for char in replace_str):
+    if any(_is_illegal_character(char) for char in replace_str):
         raise ValueError(f'替换字符非法：{replace_str}')
 
-    # 一次遍历完成所有非法字符的替换
+    # 一次遍历完成所有非法字符（含控制字符）的替换
     translation_table = {ord(char): replace_str for char in _ILLEGAL_CHARACTERS}
-    filename = filename.translate(translation_table).lstrip(_LEADING_TRIM_CHARS).strip()
+    translation_table.update({code: replace_str for code in range(32)})
+    filename = filename.translate(translation_table).strip(_TRIM_CHARS)
 
     if not filename:
         raise ValueError('结果文件名非法：空文件名')
@@ -94,7 +100,7 @@ def _remove_suffix(filetitle: str, suffix: str | None = None) -> str:
     :return: 移除后缀后的文件名"""
     patterns = _DIGITAL_SUFFIX_PATTERNS
     if suffix:
-        patterns = (*patterns, re.compile(rf'\s*{re.escape(suffix)}\s*\d+\s*$'))
+        patterns = (*patterns, re.compile(rf'\s*{re.escape(suffix)}\s*\d*\s*$'))
 
     while True:
         removed = filetitle
@@ -192,7 +198,7 @@ def is_legal_filename(filename: str) -> bool:
 
 
 def replace_illegal_filename(filename: str, replace_str: str = '') -> str:
-    """替换文件名中的非法字符，并剔除开头无效的 '.' 与空白
+    """替换文件名中的非法字符，并剔除首尾无效的 '.' 与空白
     :param filename: 文件名
     :param replace_str: 用于替换的新字符（不能包含非法字符）
     :return: 替换后的文件名"""
@@ -200,7 +206,7 @@ def replace_illegal_filename(filename: str, replace_str: str = '') -> str:
 
 
 def replace_illegal_character_in_filename(filename: str, replace_str: str = '') -> str:
-    """替换文件名中的非法字符，并剔除开头无效的 '.' 与空白
+    """替换文件名中的非法字符，并剔除首尾无效的 '.' 与空白
     :param filename: 文件名
     :param replace_str: 用于替换的新字符（不能包含非法字符）
     :return: 替换后的文件名"""

@@ -1,5 +1,5 @@
 import inspect
-import time
+from datetime import datetime
 
 """----------逻辑函数----------"""
 
@@ -9,24 +9,42 @@ def _get_function_info(mode: str = 'current') -> tuple[str | None, str | None, s
     :param mode: 'current'（调用当前函数）或 'last'（调用者的函数）
     :return: (调用时间, 函数名, 函数文件路径)；模式无效或栈深度不足时返回 (None, None, None)
     """
-    mode_key = mode.lower()
-    if mode_key not in ('current', 'last'):
-        return None, None, None
+    # 验证 mode 参数
+    if mode not in ('current', 'last'):
+        return (None, None, None)
 
-    # inspect.stack() 会遍历整个栈并读取源码上下文，直接访问帧对象更快
-    frame = inspect.currentframe()
-    target = None
     try:
-        if frame is not None:
-            target = frame.f_back
-            if mode_key == 'last' and target is not None:
-                target = target.f_back
-        if target is None:
-            return None, None, None
-        return time.strftime('%Y-%m-%d %H:%M:%S'), target.f_code.co_name, target.f_code.co_filename
+        # 获取当前调用栈
+        stack = inspect.stack()
+
+        # mode='current' 时获取直接调用 _get_function_info 的函数（栈索引1）
+        # mode='last' 时获取调用者的调用者（栈索引2）
+        target_index = 1 if mode == 'current' else 2
+
+        # 栈深度不足
+        if len(stack) <= target_index:
+            return (None, None, None)
+
+        # 获取目标栈帧
+        frame_info = stack[target_index]
+
+        # 获取调用时间（当前时间，格式化为字符串）
+        call_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')[:-3]
+
+        # 获取函数名和文件路径
+        function_name = frame_info.function
+        file_path = frame_info.filename
+
+        return (call_time, function_name, file_path)
+
+    except Exception:
+        return (None, None, None)
     finally:
-        # 及时释放帧引用，避免与局部变量形成循环引用
-        del frame, target
+        # 避免循环引用导致内存泄漏
+        try:
+            del stack
+        except Exception:
+            pass
 
 
 def _get_subclasses(cls: type) -> list[type]:

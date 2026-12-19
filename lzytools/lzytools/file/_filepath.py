@@ -53,13 +53,17 @@ def _get_parent_dirpath(filepath: str, parent_level: int = 1):
 
 def _remove_subpaths(paths: list[str]) -> list[str]:
     """剔除传入路径列表中的子路径，仅保留最上级路径"""
-    normalized = [os.path.normpath(path) for path in paths]
+    # 以标准化绝对路径（忽略大小写）去重，保留首次传入的写法
+    unique_paths: dict[str, str] = {}
+    for path in paths:
+        normalized = os.path.normpath(path)
+        key = os.path.normcase(os.path.abspath(normalized))
+        unique_paths.setdefault(key, normalized)
+
     result: list[str] = []
-    for path in natsort.os_sorted(set(normalized)):
+    for path in natsort.os_sorted(unique_paths.values()):
         # 若已有结果中的某条路径是当前路径的上级，则当前路径为子路径
-        if any(_is_subpath(parent, path)
-               and os.path.normcase(parent) != os.path.normcase(path)
-               for parent in result):
+        if any(_is_subpath(parent, path) for parent in result):
             continue
         result.append(path)
 
@@ -80,9 +84,10 @@ def _is_subpath(parent_path: str, child_path: str) -> bool:
 
 def _copy_file_to_clipboard(file_path: str):
     """调用PowerShell命令复制文件到剪切板"""
-    # 以参数列表传递路径，避免路径中的引号、特殊字符导致命令注入或解析失败
+    # 将路径作为单引号字面量写入命令，并转义其中的单引号，避免注入与解析失败
+    escaped_path = os.path.abspath(file_path).replace("'", "''")
     cmd = ['powershell', '-NoProfile', '-NonInteractive', '-Command',
-           'Set-Clipboard -LiteralPath $args[0]', os.path.abspath(file_path)]
+           f"Set-Clipboard -LiteralPath '{escaped_path}'"]
     _ = subprocess.run(cmd, check=True)
 
 
