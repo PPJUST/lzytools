@@ -15,8 +15,8 @@ class DialogScreenRegionSelect(QDialog):
             | Qt.WindowType.WindowStaysOnTopHint
         )
 
-        screen_size = QGuiApplication.primaryScreen().size()
-        self.setGeometry(0, 0, screen_size.width(), screen_size.height())
+        screen_geometry = QGuiApplication.primaryScreen().geometry()
+        self.setGeometry(screen_geometry)
         self.setWindowOpacity(0.5)
 
         layout = QVBoxLayout(self)
@@ -30,7 +30,8 @@ class DialogScreenRegionSelect(QDialog):
     def select_region(self, rect: QRect):
         """接收框选区域并发射四元组信号"""
         self.setWindowOpacity(0)
-        self.SelectedRegion.emit(rect.x(), rect.y(), rect.width(), rect.height())
+        top_left = self.mapToGlobal(rect.topLeft())
+        self.SelectedRegion.emit(top_left.x(), top_left.y(), rect.width(), rect.height())
         self.close()
 
 
@@ -75,6 +76,8 @@ class _WidgetScreenRegionSelect(QWidget):
         if self.startPoint is None or self.endPoint is None:
             return
         rect = QRect(self.startPoint, self.endPoint).normalized()
-        self.SelectedRegion.emit(rect)
         self.startPoint = None
         self.endPoint = None
+        if rect.width() <= 1 and rect.height() <= 1:
+            return
+        self.SelectedRegion.emit(rect)

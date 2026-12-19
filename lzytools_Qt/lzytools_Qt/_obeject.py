@@ -41,7 +41,7 @@ class ObjectEmittingStream(QObject):
 
     def write(self, text):
         """print 语句最终会调用这个方法"""
-        if text and text.strip():
+        if text:
             self.TextWritten.emit(text)
         return len(text)
 

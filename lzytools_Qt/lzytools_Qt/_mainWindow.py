@@ -16,6 +16,7 @@ class TopTip(QMainWindow):
         self._add_label(str(text))
 
         self.timer_fade = QTimer(self)
+        self.timer_fade.setSingleShot(True)
         self.timer_fade.timeout.connect(self._fade_out)
         self.duration = 2  # 留存时间，秒
         self._is_fading_out = False
@@ -35,8 +36,9 @@ class TopTip(QMainWindow):
 
     def set_duration(self, duration: float):
         """设置留存时间（秒）"""
-        self.duration = duration
-        self.timer_fade.start(max(1, int(float(duration) * 1000)))
+        self.duration = max(0.0, float(duration))
+        if not self._is_fading_out:
+            self.timer_fade.start(max(1, int(self.duration * 1000)))
 
     def set_stylesheet(self, stylesheet: str):
         """设置文本样式表"""

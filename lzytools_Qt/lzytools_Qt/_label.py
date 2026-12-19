@@ -1,4 +1,4 @@
-from PySide6.QtCore import QTimer, Qt
+from PySide6.QtCore import QRect, QSize, QTimer, Qt
 from PySide6.QtGui import QGuiApplication, QPixmap
 from PySide6.QtWidgets import QLabel, QSizePolicy
 
@@ -91,8 +91,6 @@ class LabelHoverInfo(QLabel):
         self.timer_hidden.start(max(1, int(self.duration * 1000)))
 
     def _reset_position(self):
-        hint = self.sizeHint()
-        width, height = hint.width(), hint.height()
         parent = self.parent()
         if parent is not None:
             parent_size = parent.size()
@@ -100,14 +98,32 @@ class LabelHoverInfo(QLabel):
             parent_size = QGuiApplication.primaryScreen().availableGeometry().size()
         parent_width, parent_height = parent_size.width(), parent_size.height()
 
+        hint = self.sizeHint()
+        width, height = hint.width(), hint.height()
+        if self.wordWrap() and parent_width > 0 and hint.width() > parent_width:
+            width = parent_width
+            wrap_height = self.heightForWidth(width)
+            if wrap_height <= 0:
+                wrap_height = height
+            # QLabel 不会打断超长连续单词，此时回退到任意位置换行计算高度
+            if wrap_height <= height:
+                flags = Qt.TextFlag.TextWordWrap | Qt.TextFlag.TextWrapAnywhere
+                bound = self.fontMetrics().boundingRect(
+                    QRect(0, 0, width, 1 << 20), flags, self.text()
+                )
+                wrap_height = max(wrap_height, bound.height())
+            height = max(1, wrap_height)
+
         if self.position == 'LT':
             self.setGeometry(0, 0, width, height)
         elif self.position == 'LB':
-            self.setGeometry(0, parent_height - height, width, height)
+            self.setGeometry(0, max(0, parent_height - height), width, height)
         elif self.position == 'RT':
             self.setGeometry(parent_width - width, 0, width, height)
         elif self.position == 'RB':
-            self.setGeometry(parent_width - width, parent_height - height, width, height)
+            self.setGeometry(
+                parent_width - width, max(0, parent_height - height), width, height
+            )
 
 
 class LabelShowImage(QLabel):
@@ -130,13 +146,22 @@ class LabelShowImage(QLabel):
             self.clear()
             return
         self.pixmap_original = QPixmap(image_path)
-        self._update_image_size()
+        if self.pixmap_original.isNull():
+            self.clear()
+            return
+        if self.isVisible():
+            self._update_image_size()
 
     def set_bytes_image(self, bytes_image: bytes):
         """设置 bytes 图片"""
-        self.pixmap_original = QPixmap()
-        self.pixmap_original.loadFromData(bytes_image)
-        self._update_image_size()
+        pixmap = QPixmap()
+        pixmap.loadFromData(bytes_image)
+        self.pixmap_original = pixmap
+        if pixmap.isNull():
+            self.clear()
+            return
+        if self.isVisible():
+            self._update_image_size()
 
     def _update_image_size(self):
         """更新图片尺寸"""
@@ -153,6 +178,20 @@ class LabelShowImage(QLabel):
         )
         self.setPixmap(scaled)
 
+    def minimumSizeHint(self):
+        if self.pixmap_original is not None and not self.pixmap_original.isNull():
+            return QSize(0, 0)
+        return super().minimumSizeHint()
+
+    def sizeHint(self):
+        if self.pixmap_original is not None and not self.pixmap_original.isNull():
+            return self.pixmap_original.size()
+        return super().sizeHint()
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._update_image_size()
+
+    def showEvent(self, event):
+        super().showEvent(event)
         self._update_image_size()

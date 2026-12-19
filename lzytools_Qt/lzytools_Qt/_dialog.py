@@ -100,7 +100,10 @@ class DialogImages(QDialog):
         """切换到上一页"""
         if self.pages_count == 0:
             return
-        self.current_page = self.current_page - 1 or self.pages_count
+        if self.current_page <= 1:
+            self.current_page = self.pages_count
+        else:
+            self.current_page -= 1
         self._show_image()
 
     def _next_page(self):

@@ -23,6 +23,7 @@ class StyledItemDelegateImage(QStyledItemDelegate):
         if item_rect.isEmpty():
             return
 
+        painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         scaled_pixmap = pixmap.scaled(
             QSize(item_rect.width(), item_rect.height()),
@@ -32,3 +33,4 @@ class StyledItemDelegateImage(QStyledItemDelegate):
         x = item_rect.x() + (item_rect.width() - scaled_pixmap.width()) // 2
         y = item_rect.y() + (item_rect.height() - scaled_pixmap.height()) // 2
         painter.drawPixmap(x, y, scaled_pixmap)
+        painter.restore()

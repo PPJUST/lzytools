@@ -20,21 +20,28 @@ class SliderMoved(QSlider):
         self.movedValue.emit(value)
 
     def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            option = QStyleOptionSlider()
+            self.initStyleOption(option)
+            handle_rect = self.style().subControlRect(
+                QStyle.ComplexControl.CC_Slider,
+                option,
+                QStyle.SubControl.SC_SliderHandle,
+                self,
+            )
+            pos = event.position()
+            if self.orientation() == Qt.Orientation.Horizontal:
+                span = self.width() - handle_rect.width()
+                coordinate = pos.x() - handle_rect.width() / 2
+            else:
+                span = self.height() - handle_rect.height()
+                coordinate = pos.y() - handle_rect.height() / 2
+            value = QStyle.sliderValueFromPosition(
+                self.minimum(),
+                self.maximum(),
+                int(round(coordinate)),
+                max(0, span),
+                option.upsideDown,
+            )
+            self._moved(value)
         super().mousePressEvent(event)
-        option = QStyleOptionSlider()
-        self.initStyleOption(option)
-        handle_rect = self.style().subControlRect(
-            QStyle.ComplexControl.CC_Slider,
-            option,
-            QStyle.SubControl.SC_SliderHandle,
-            self,
-        )
-        pos = event.position().toPoint()
-        if self.orientation() == Qt.Orientation.Horizontal:
-            coordinate, available, handle_length = pos.x(), self.width(), handle_rect.width()
-        else:
-            coordinate, available, handle_length = pos.y(), self.height(), handle_rect.height()
-        value = QStyle.sliderValueFromPosition(
-            self.minimum(), self.maximum(), coordinate, available, handle_length
-        )
-        self._moved(value)

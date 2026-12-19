@@ -16,7 +16,10 @@ def _set_transparent_background(widget: QWidget):
 
 def _set_no_frame(widget: QWidget):
     """设置控件无 Windows 边框，保留原有窗口标志"""
+    was_visible = widget.isVisible()
     widget.setWindowFlags(widget.windowFlags() | Qt.WindowType.FramelessWindowHint)
+    if was_visible:
+        widget.show()
 
 
 def _convert_base64_image_to_pixmap(base64_image: Union[bytes, str]) -> QPixmap:
