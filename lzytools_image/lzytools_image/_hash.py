@@ -47,16 +47,25 @@ def _convert_numpy_hash_to_str(numpy_hash: numpy.ndarray | imagehash.ImageHash |
     if hash_array.size == 0:
         return None
 
-    return ''.join('1' if col else '0' for row in hash_array for col in row)
+    return ''.join('1' if bit else '0' for bit in hash_array.ravel())
+
+
+def _is_binary_hash(hash_str: str) -> bool:
+    """判断字符串是否为非空的 01 哈希字符串。"""
+    return bool(hash_str) and all(ch in '01' for ch in hash_str)
 
 
 def _calc_hamming_distance(hash_1: str, hash_2: str) -> bool | int:
     """计算两个由 01 组成的字符串形式的图片 Hash 值之间的汉明距离。
     :param hash_1: 字符串形式的 hash 值
     :param hash_2: 字符串形式的 hash 值
-    :return: 汉明距离，位数不一致时返回 False
+    :return: 汉明距离，位数不一致或输入非法时返回 False
     """
+    if not isinstance(hash_1, str) or not isinstance(hash_2, str):
+        return False
     if len(hash_1) != len(hash_2):  # 位数不同时，无法进行比较
+        return False
+    if not _is_binary_hash(hash_1) or not _is_binary_hash(hash_2):
         return False
 
     return sum(ch1 != ch2 for ch1, ch2 in zip(hash_1, hash_2))
@@ -66,15 +75,11 @@ def _calc_hash_similar(hash_1: str, hash_2: str) -> bool | float:
     """计算两个由 01 组成的字符串形式的图片 Hash 值之间的相似度。
     :param hash_1: 字符串形式的 hash 值
     :param hash_2: 字符串形式的 hash 值
-    :return: 相似度（0~1），位数不一致时返回 False
+    :return: 相似度（0~1），位数不一致或输入非法时返回 False
     """
-    if len(hash_1) != len(hash_2):  # 位数不同时，无法进行比较
+    diff_bits = _calc_hamming_distance(hash_1, hash_2)
+    if diff_bits is False:
         return False
-
-    hash_int1 = int(hash_1, 2)
-    hash_int2 = int(hash_2, 2)
-    # 使用异或操作计算差异位数
-    diff_bits = bin(hash_int1 ^ hash_int2).count('1')
 
     return 1 - diff_bits / len(hash_1)
 
@@ -112,7 +117,7 @@ def calc_hamming_distance(hash_1: str, hash_2: str) -> bool | int:
     """计算两个由 01 组成的字符串形式的图片 Hash 值之间的汉明距离。
     :param hash_1: 字符串形式的 hash 值
     :param hash_2: 字符串形式的 hash 值
-    :return: 汉明距离，位数不一致时返回 False
+    :return: 汉明距离，位数不一致或输入非法时返回 False
     """
     return _calc_hamming_distance(hash_1, hash_2)
 
@@ -121,7 +126,7 @@ def calc_hash_hamming_distance(hash_1: str, hash_2: str) -> bool | int:
     """计算两个由 01 组成的字符串形式的图片 Hash 值之间的汉明距离。
     :param hash_1: 字符串形式的 hash 值
     :param hash_2: 字符串形式的 hash 值
-    :return: 汉明距离，位数不一致时返回 False
+    :return: 汉明距离，位数不一致或输入非法时返回 False
     """
     return _calc_hamming_distance(hash_1, hash_2)
 
@@ -130,6 +135,6 @@ def calc_hash_similar(hash_1: str, hash_2: str) -> bool | float:
     """计算两个由 01 组成的字符串形式的图片 Hash 值之间的相似度。
     :param hash_1: 字符串形式的 hash 值
     :param hash_2: 字符串形式的 hash 值
-    :return: 相似度（0~1），位数不一致时返回 False
+    :return: 相似度（0~1），位数不一致或输入非法时返回 False
     """
     return _calc_hash_similar(hash_1, hash_2)

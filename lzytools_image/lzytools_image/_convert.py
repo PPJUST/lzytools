@@ -15,6 +15,11 @@ def _convert_bytes_to_numpy(bytes_image: bytes) -> numpy.ndarray:
     :return: numpy 图片对象
     """
     with Image.open(io.BytesIO(bytes_image)) as pil_image:
+        # 调色板图片直接转数组得到的是颜色索引，需要先转换为真实像素值
+        if pil_image.mode == 'P':
+            mode = 'RGBA' if 'transparency' in pil_image.info else 'RGB'
+            with pil_image.convert(mode) as converted_image:
+                return numpy.array(converted_image)
         return numpy.array(pil_image)
 
 
@@ -24,8 +29,18 @@ def _convert_numpy_to_bytes(numpy_image: numpy.ndarray, image_format: str = 'PNG
     :param image_format: 输出图片格式，默认 PNG
     :return: bytes 图片对象
     """
+    image_format_upper = image_format.upper()
+    if image_format_upper == 'JPG':
+        image_format_upper = 'JPEG'
+    # 统一转为 uint8，避免 float/uint16 等类型无法被 PIL 处理
+    numpy_image = numpy.asarray(numpy_image, dtype=numpy.uint8)
     with Image.fromarray(numpy_image) as image, io.BytesIO() as bytesio_image:
-        image.save(bytesio_image, format=image_format)
+        # JPEG 不支持带透明通道或调色板模式，需要先转为 RGB
+        if image_format_upper == 'JPEG' and image.mode not in ('L', 'RGB', 'CMYK'):
+            with image.convert('RGB') as rgb_image:
+                rgb_image.save(bytesio_image, format=image_format_upper)
+        else:
+            image.save(bytesio_image, format=image_format_upper)
         return bytesio_image.getvalue()
 
 
@@ -39,10 +54,14 @@ def _convert_local_image_to_base64(image_path: str) -> str:
 
 
 def _convert_numpy_image_rgb_to_gray(numpy_image: numpy.ndarray) -> numpy.ndarray:
-    """将 RGB 格式的 numpy 图片对象转为灰度图。
-    :param numpy_image: RGB 图片对象，形状为 (H, W, 3)
+    """将 RGB/RGBA 格式的 numpy 图片对象转为灰度图。
+    :param numpy_image: RGB/RGBA 图片对象，形状为 (H, W, 3) 或 (H, W, 4)
     :return: 灰度图，形状为 (H, W)
     """
+    if not isinstance(numpy_image, numpy.ndarray) or numpy_image.ndim != 3 or numpy_image.shape[2] not in (3, 4):
+        raise ValueError('图片格式不合法，仅支持形状为 (H,W,3) 或 (H,W,4) 的彩色图')
+    if numpy_image.shape[2] == 4:
+        return cv2.cvtColor(numpy_image, cv2.COLOR_RGBA2GRAY)
     return cv2.cvtColor(numpy_image, cv2.COLOR_RGB2GRAY)
 
 
@@ -124,16 +143,16 @@ def image_to_base64(image_path: str) -> str:
 
 
 def convert_numpy_image_rgb_to_gray(numpy_image: numpy.ndarray) -> numpy.ndarray:
-    """将 RGB 格式的 numpy 图片对象转为灰度图。
-    :param numpy_image: RGB 图片对象，形状为 (H, W, 3)
+    """将 RGB/RGBA 格式的 numpy 图片对象转为灰度图。
+    :param numpy_image: RGB/RGBA 图片对象，形状为 (H, W, 3) 或 (H, W, 4)
     :return: 灰度图，形状为 (H, W)
     """
     return _convert_numpy_image_rgb_to_gray(numpy_image)
 
 
 def rgb_to_gray_numpy(numpy_image: numpy.ndarray) -> numpy.ndarray:
-    """将 RGB 格式的 numpy 图片对象转为灰度图。
-    :param numpy_image: RGB 图片对象，形状为 (H, W, 3)
+    """将 RGB/RGBA 格式的 numpy 图片对象转为灰度图。
+    :param numpy_image: RGB/RGBA 图片对象，形状为 (H, W, 3) 或 (H, W, 4)
     :return: 灰度图，形状为 (H, W)
     """
     return _convert_numpy_image_rgb_to_gray(numpy_image)
